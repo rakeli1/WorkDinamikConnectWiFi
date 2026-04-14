@@ -82,21 +82,23 @@ Key key[] = {{20, 60, 'a', 'A'},
 
 
 TFT_eSPI tft;
+TFT_eSprite sprite = TFT_eSprite(&tft);
+
 FT6336U gl_touch(5, 34); 
 
 int networks = 0;
 String ssidList[20];
 String selectedSSID = "";
-String inputBufer = ""; 
-String password = "";
-bool passwordOk = false;
-bool shiftstate = false;
+String inputBufer = "Zopa"; // Промежуточная переменная ввода пароля
+String password = "";       // Переменная для рароля
+bool passwordOk = false;    // Подтверждение ввода пароля
+bool shiftstate = false;    // Переключение между регистрами
 
 
 uint16_t tX = -1;
 uint16_t tY = -1; // координаты касания
 
-void handleTouchKeyBoard(uint16_t &tX, uint16_t &tY, bool &shiftState, bool &passwordOk);
+void handleTouchKeyBoard(uint16_t &tX, uint16_t &tY, bool &shiftState, bool &passwordOk); //Обработка клавы
 
 
 
@@ -128,9 +130,9 @@ void drawWiFiList()  // Вывод списка сетей
 
   }
 
-void drawKeyboard()
+void drawKeyboard()    // Отрисовка клавиатуры
 {
-
+  
    
    for(int i = 1; i < 8; i++)
     {
@@ -180,28 +182,44 @@ void drawKeyboard()
   void connectWiFi()
   {
      tft.fillScreen(TFT_BLACK);
-
-     tft.setCursor(10, 10);
-     tft.println("Connecting to:");
-     
+     tft.setCursor(7, 10);
+     tft.println("Enter password:");
      tft.println(selectedSSID);
      while(password == "" && passwordOk == false)
      { 
        if(gl_touch.read_td_status() == 1)
        {
          getTouchXY(tX, tY);
+         delay(100);       // антидребезг
        }
-      
+        
         drawKeyboard();
        
         handleTouchKeyBoard(tX, tY, shiftstate, passwordOk);
-       tX = -1;
-       tY = -1;
-        Serial.println(tX);
-        Serial.println(tY);
+       tX = -1;           //НЕ УБИРАТЬ!!!!!!!!!!!!!!
+       tY = -1;           //НЕ УБИРАТЬ!!!!!!!!!!!!!!!!
+        sprite.createSprite(280, 25);
+        sprite.fillSprite(TFT_RED);
+        sprite.setTextColor(TFT_WHITE);
+        sprite.setTextFont(1);
+        sprite.setTextSize(2);
+        sprite.drawString(inputBufer, 0, 5);
+        sprite.pushSprite(200, 7);
+        
      }
 
-      password = "91891518"; // пока фиксированый
+    /* if(passwordOk)
+     {
+      password = inputBufer; // ввод пароля
+     }else
+     {
+       WiFi disconected Enter your password
+     }*/
+
+     password = inputBufer; // ввод пароля пока тут потом в блоке if() выше..... 
+
+
+      //91891518
       WiFi.begin(selectedSSID.c_str(), password.c_str());
 
       while(WiFi.status() != WL_CONNECTED)
@@ -297,14 +315,14 @@ void scanWiFi()
   void handleTouchKeyBoard(uint16_t &tX, uint16_t &tY, bool &shiftState, bool &passwordOk)
 {
   for(int i = 0; i < 64; i++)
-{
+ {
   if(tX > (key[i].x - 20) && tX < (key[i].x + 20) && tY > (key[i].y - 20) && tY < (key[i].y + 20))
   {
     char c = shiftstate ? key[i].upper : key[i].lower;
     inputBufer += c;
   }
 
-}
+ }
 
   if(tX > 0 && tX < 40 && tY > 280 && tY < 320)
     {
